@@ -4,6 +4,7 @@ import pytest
 
 from conda.base.constants import NOTICES_DECORATOR_DISPLAY_INTERVAL
 from conda.base.context import reset_context
+from conda.exceptions import DryRunExit
 from conda.notices import core as notices
 from conda.testing.notices.helpers import (
     DummyArgs,
@@ -85,6 +86,36 @@ def test_notices_decorator(
         messages=messages,
         dummy_mesg=dummy_mesg,
     )
+
+
+def test_notices_decorator_dry_run(
+    capsys, notices_cache_dir, notices_mock_fetch_get_session, monkeypatch
+):
+    """
+    Dry runs exit with an exception, but still display notices, and only once.
+    """
+    monkeypatch.setenv("CONDA_CHANNELS", "defaults")
+    reset_context()
+    messages = ("Test One", "Test Two")
+    messages_json = get_test_notices(messages)
+    add_resp_to_mock(notices_mock_fetch_get_session, 200, messages_json)
+    dummy_mesg = "Dummy mesg"
+
+    @notices.notices
+    def dummy(args, parser):
+        print(dummy_mesg)
+        raise DryRunExit()
+
+    for already_seen in (False, True):
+        offset_cache_file_mtime(NOTICES_DECORATOR_DISPLAY_INTERVAL + 100)
+        with pytest.raises(DryRunExit):
+            dummy(DummyArgs(), None)
+        notices_decorator_assert_message_in_stdout(
+            capsys.readouterr(),
+            messages=messages,
+            dummy_mesg=dummy_mesg,
+            not_in=already_seen,
+        )
 
 
 def test__conda_user_story__only_see_once(

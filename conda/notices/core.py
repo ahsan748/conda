@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from ..base.constants import NOTICES_DECORATOR_DISPLAY_INTERVAL_NS, NOTICES_FN
 from ..base.context import context
+from ..exceptions import DryRunExit
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -138,6 +139,11 @@ def notices(func):
                     display_notices(channel_notice_set)
 
                     return return_value
+
+                except DryRunExit:
+                    # raised at the end of every successful dry run
+                    display_notices(channel_notice_set)
+                    raise
 
                 except Exception:
                     try:

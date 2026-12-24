@@ -1,0 +1,3 @@
+### Bug fixes
+
+* Fix channel notices not being displayed for commands run with `--dry-run`. (#15798)
